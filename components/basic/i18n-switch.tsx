@@ -4,19 +4,43 @@ import { type Locale, locales } from '@/utils/i18n/config';
 import { setUserLocale } from '@/utils/i18n/locale';
 import {
   Button,
-  Dropdown as HeroUIDropdown,
   DropdownItem,
   DropdownMenu,
   DropdownTrigger,
+  Dropdown as HeroUIDropdown,
 } from '@heroui/react';
+import {
+  FlagBr,
+  FlagCn,
+  FlagFr,
+  FlagHk,
+  FlagJp,
+  FlagKr,
+  FlagRu,
+  FlagTw,
+  FlagUs,
+} from '@sankyu/react-circle-flags';
 import { Languages, Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
 import { toast } from 'sonner';
 
+const flagComponents: Record<string, React.ComponentType<{ width?: number; height?: number }>> = {
+  BR: FlagBr,
+  CN: FlagCn,
+  TW: FlagTw,
+  HK: FlagHk,
+  US: FlagUs,
+  JP: FlagJp,
+  KR: FlagKr,
+  RU: FlagRu,
+  FR: FlagFr,
+};
+
 export const I18NSwitch = () => {
   const [isPending, startTransition] = useTransition();
+  const router = useRouter();
   const t = useTranslations();
 
   const handleLocaleChange = (locale: Locale, localeName: string) => {
@@ -31,7 +55,7 @@ export const I18NSwitch = () => {
         });
 
         setTimeout(() => {
-          window.location.reload();
+          router.refresh();
         }, 300);
       } catch (error) {
         console.error('Failed to change locale:', error);
@@ -54,25 +78,19 @@ export const I18NSwitch = () => {
         </Button>
       </DropdownTrigger>
       <DropdownMenu aria-label="Switch Language" variant="faded">
-        {locales.map(item => (
-          <DropdownItem
-            key={item.key}
-            onPress={() => handleLocaleChange(item.key, item.name)}
-            className="flex flex-row items-center gap-2 text-default-500"
-            startContent={
-              <Image
-                src={`https://fastly.jsdelivr.net/gh/HatScripts/circle-flags@2.7.0/flags/${item.alpha2Code.toLowerCase()}.svg`}
-                alt={item.flag}
-                width={24}
-                height={24}
-                className="w-6 h-6"
-                loading="lazy"
-              />
-            }
-          >
-            {item.name}
-          </DropdownItem>
-        ))}
+        {locales.map(item => {
+          const FlagComponent = flagComponents[item.alpha2Code];
+          return (
+            <DropdownItem
+              key={item.key}
+              onPress={() => handleLocaleChange(item.key, item.name)}
+              className="flex flex-row items-center gap-2 text-default-500"
+              startContent={FlagComponent ? <FlagComponent width={24} height={24} /> : null}
+            >
+              {item.name}
+            </DropdownItem>
+          );
+        })}
       </DropdownMenu>
     </HeroUIDropdown>
   );

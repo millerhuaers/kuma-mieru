@@ -1,11 +1,11 @@
-'use client';
-
+import { DEFAULT_SITE_DESCRIPTION, DEFAULT_SITE_ICON, DEFAULT_SITE_TITLE } from './defaults';
 import { env } from './env';
+import { buildIconProxyUrl } from '@/utils/icon-proxy';
 
 const baseConfig = {
-  name: 'Kuma Mieru',
-  description: 'A beautiful and modern uptime monitoring dashboard',
-  icon: '/icon.svg',
+  name: DEFAULT_SITE_TITLE,
+  description: DEFAULT_SITE_DESCRIPTION,
+  icon: DEFAULT_SITE_ICON,
 } as const;
 
 interface NavItem {
@@ -22,27 +22,45 @@ const navItems: NavItem[] = [
   },
   {
     label: 'page.edit',
-    href: `${env.config.baseUrl}/manage-status-page`,
+    href: `/api/manage-status-page?pageId=${encodeURIComponent(env.config.pageId)}`,
     external: true,
   },
 ];
 
-const resolveIconUrl = (iconPath?: string): string => {
-  if (!iconPath) return baseConfig.icon;
+export const resolveIconUrl = (pageId?: string): string => {
+  return buildIconProxyUrl(pageId ?? env.config.pageId);
+};
 
-  return iconPath.startsWith('http')
-    ? iconPath
-    : `${env.config.baseUrl}/${iconPath.replace(/^\//, '')}`;
+export const resolveIconCandidates = (pageIds: string[]): string[] => {
+  const deduped: string[] = [];
+  const seen = new Set<string>();
+
+  for (const pageId of pageIds) {
+    const resolved = resolveIconUrl(pageId);
+    if (!seen.has(resolved)) {
+      deduped.push(resolved);
+      seen.add(resolved);
+    }
+  }
+
+  if (deduped.length === 0) {
+    deduped.push(baseConfig.icon);
+  }
+
+  return deduped;
 };
 
 const getVisibleNavItems = (items: NavItem[]): NavItem[] => {
-  return items.filter((item) => (item.label !== 'page.edit' ? true : env.config.isEditThisPage));
+  return items.filter(item => (item.label !== 'page.edit' ? true : env.config.isEditThisPage));
 };
+
+const iconCandidates = resolveIconCandidates(env.config.pageIds);
 
 export const siteConfig = {
   name: env.config.siteMeta.title || baseConfig.name,
   description: env.config.siteMeta.description || baseConfig.description,
-  icon: resolveIconUrl(env.config.siteMeta.icon),
+  icon: iconCandidates[0],
+  iconCandidates,
   navItems: getVisibleNavItems(navItems),
   navMenuItems: getVisibleNavItems(navItems),
   links: {

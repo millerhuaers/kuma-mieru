@@ -43,12 +43,20 @@ next-env.d.ts
 !.env.example
 
 generated-*.json
+generated/
 
 dist/
 .open-next/
 
 *.lock
-bun.lock
+!bun.lock
 
-@*.md
-p*.md
+*.md
+!CODE_OF_CONDUCT.md
+!CONTRIBUTING.md
+!README*
+!SECURITY.md
+
+.agents/
+.claude/
+*-lock.json
